@@ -1,0 +1,65 @@
+name: Package standalone apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS Apple Silicon
+            os: macos-14
+            artifact: dist/SimpleCalc-macos-arm64.dmg
+          - name: macOS Intel
+            os: macos-15-intel
+            artifact: dist/SimpleCalc-macos-x86_64.dmg
+          - name: Windows x64
+            os: windows-2022
+            artifact: dist/SimpleCalc-windows-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tk-enabled Python
+        if: runner.os == 'macOS'
+        run: |
+          brew install python@3.13 python-tk@3.13
+          echo "$(brew --prefix python@3.13)/bin" >> "$GITHUB_PATH"
+        shell: bash
+      - name: Set up Python
+        if: runner.os == 'Windows'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Create virtual environment (Windows)
+        if: runner.os == 'Windows'
+        run: python -m venv .venv
+      - name: Create virtual environment (macOS)
+        if: runner.os == 'macOS'
+        run: python3.13 -m venv .venv
+      - name: Install build dependencies (Windows)
+        if: runner.os == 'Windows'
+        run: .venv\Scripts\python.exe -m pip install --upgrade -r requirements-build.txt
+      - name: Install build dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: ./.venv/bin/python -m pip install --upgrade -r requirements-build.txt
+      - name: Build standalone package (Windows)
+        if: runner.os == 'Windows'
+        run: .venv\Scripts\python.exe scripts/build_app.py
+      - name: Build standalone package (macOS)
+        if: runner.os == 'macOS'
+        run: ./.venv/bin/python scripts/build_app.py
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimpleCalc-${{ matrix.name }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
