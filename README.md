@@ -67,6 +67,58 @@ The GUI can be packaged with Python, Matplotlib, SymPy, Tcl/Tk, and the other
 runtime libraries bundled into the application. End users do not need Python,
 pip, or project dependencies installed.
 
+### Build on Windows
+
+1. Install **64-bit Python 3.13** from [python.org/downloads/windows](https://www.python.org/downloads/windows/).
+   In the installer, enable the Python launcher (`py`) and Tcl/Tk support
+   (usually selected by default). Git is optional; you can also download and
+   extract the repository ZIP from GitHub.
+2. Open PowerShell in the extracted project folder. Confirm Python and Tkinter
+   are available:
+
+   ```powershell
+   py -3.13 --version
+   py -3.13 -c "import tkinter; print('Tk', tkinter.TkVersion)"
+   ```
+
+3. Create an isolated environment and install all application and packaging
+   dependencies:
+
+   ```powershell
+   py -3.13 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install --upgrade pip
+   .\.venv\Scripts\python.exe -m pip install --upgrade -r requirements-build.txt
+   ```
+
+   `requirements-build.txt` includes the application packages from
+   `requirements.txt` (NumPy, Matplotlib, prompt_toolkit, and SymPy) plus
+   PyInstaller. The virtual environment keeps these packages separate from
+   other Python projects.
+
+4. Optionally run the GUI from the environment before packaging:
+
+   ```powershell
+   .\.venv\Scripts\python.exe gui.py
+   ```
+
+5. Build the standalone Windows app:
+
+   ```powershell
+   .\.venv\Scripts\python.exe scripts\build_app.py
+   ```
+
+   The distributable is `dist\SimpleCalc-windows-x86_64.exe`. Copy that
+   executable to another Windows x64 computer to run it; Python and the
+   packages installed above are not required on that computer.
+
+Use the virtual environment's `python.exe` directly as shown, so PowerShell
+execution-policy settings do not need to be changed. To rebuild after changing
+the app, rerun the build command. If the Python check fails, rerun the Python
+installer and ensure Tcl/Tk is included. Build on Windows itself; PyInstaller
+does not cross-compile from macOS or Linux.
+
+### Build on macOS
+
 Install the build tools and package for the current OS:
 
 ```sh
